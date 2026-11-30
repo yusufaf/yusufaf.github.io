@@ -13,8 +13,8 @@ concurrency:
 # root -- until then its package.json (and content/projects/) live one level
 # down, not at repo root (which still has the old CRA app's package.json and
 # no sync:projects script at all).
-# The same promotion makes `package_json_file` (pnpm/action-setup) and
-# `cache-dependency-path` (setup-node) unnecessary: drop those too.
+# The same promotion makes setup-bun's `bun-version-file` path just
+# `package.json`.
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -24,12 +24,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { ref: source }
-      - uses: pnpm/action-setup@v6
-        with: { package_json_file: new_sveltekit/package.json }
+      # Node still runs Vite and the scripts (their bins have a node shebang);
+      # Bun is only the package manager and script runner. setup-bun reads the
+      # version from package.json#packageManager; the path is relative to the
+      # repo root, and a wrong one silently installs the latest Bun.
       - uses: actions/setup-node@v5
-        with: { node-version: lts/*, cache: pnpm, cache-dependency-path: new_sveltekit/pnpm-lock.yaml }
-      - run: pnpm install
-      - run: pnpm run sync:projects
+        with: { node-version: lts/* }
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version-file: new_sveltekit/package.json }
+      - run: bun install --frozen-lockfile
+      - run: bun run sync:projects
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Commit snapshot if changed

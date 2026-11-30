@@ -12,48 +12,71 @@ on:
   schedule:
     - cron: '0 13 * * *'
   workflow_dispatch: {}
+  # PRs run the build only, so a broken build shows up before merge.
+  pull_request:
+    branches: [source]
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
+# PR builds get their own group: a queued run replaces the pending one in its
+# group, so sharing it would let a PR cancel a waiting deploy.
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
   cancel-in-progress: false
 
 # TODO: drop `working-directory: new_sveltekit` (and fix the artifact path
 # below) once Phase 5 promotes new_sveltekit/ to the repo root -- until then
 # the SvelteKit app's package.json lives one level down, not at repo root
 # (which still has the old CRA app's package.json).
-# The same promotion makes `package_json_file` (pnpm/action-setup) and
-# `cache-dependency-path` (setup-node) unnecessary: drop those too.
+# The same promotion makes setup-bun's `bun-version-file` path just
+# `package.json`.
 jobs:
   build:
     name: Build
     # A failed or cancelled sync has nothing new to deploy.
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
     defaults:
       run:
         working-directory: new_sveltekit
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v6
-        with: { package_json_file: new_sveltekit/package.json }
+      # Node still runs Vite and the scripts (their bins have a node shebang);
+      # Bun is only the package manager and script runner. setup-bun reads the
+      # version from package.json#packageManager; the path is relative to the
+      # repo root, and a wrong one silently installs the latest Bun.
       - uses: actions/setup-node@v5
-        with: { node-version: lts/*, cache: pnpm, cache-dependency-path: new_sveltekit/pnpm-lock.yaml }
-      - uses: actions/configure-pages@v6
-      - run: pnpm install
-      - run: pnpm run build
+        with: { node-version: lts/* }
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version-file: new_sveltekit/package.json }
+      - if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v6
+      # --frozen-lockfile alone passes when bun.lock is missing (it installs
+      # unlocked) and misses some kinds of drift, so check both first.
+      - name: Check bun.lock is committed and current
+        run: |
+          test -f bun.lock
+          bun install --lockfile-only
+          test -z "$(git status --porcelain)" || { git status --short; exit 1; }
+      - run: bun install --frozen-lockfile
+      - run: bun run build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/upload-pages-artifact@v5
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
         with: { path: new_sveltekit/build }
 
   deploy:
     name: Deploy
+    if: github.event_name != 'pull_request'
     needs: build
+    permissions:
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages
