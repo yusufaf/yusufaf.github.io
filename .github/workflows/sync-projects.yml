@@ -32,6 +32,13 @@ jobs:
         with: { node-version: lts/* }
       - uses: oven-sh/setup-bun@v2
         with: { bun-version-file: new_sveltekit/package.json }
+      # Same check as deploy.yml: --frozen-lockfile alone passes when bun.lock
+      # is missing and misses some kinds of drift.
+      - name: Check bun.lock is committed and current
+        run: |
+          test -f bun.lock
+          bun install --lockfile-only
+          test -z "$(git status --porcelain)" || { git status --short; exit 1; }
       - run: bun install --frozen-lockfile
       - run: bun run sync:projects
         env:

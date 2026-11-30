@@ -23,7 +23,8 @@ permissions:
 # group, so sharing it would let a PR cancel a waiting deploy.
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
-  cancel-in-progress: false
+  # A newer push to a PR makes its older build moot; deploys always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # TODO: drop `working-directory: new_sveltekit` (and fix the artifact path
 # below) once Phase 5 promotes new_sveltekit/ to the repo root -- until then
