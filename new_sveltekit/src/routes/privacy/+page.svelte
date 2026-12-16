@@ -18,8 +18,9 @@
 	<p>
 		yusufaf.dev counts visits with Umami, which I host myself. It sets no cookies and doesn't
 		identify you. It records the page, the referrer, your browser, operating system, device, screen
-		size, and language, and a rough location (country and city) worked out from your IP address. The
-		IP address itself isn't stored. That data stays on my Umami server and isn't sold or shared.
+		size, and language. Your IP address is used to work out a rough location (country and city) and
+		an anonymous visit ID, then thrown away. That data stays on my Umami server and isn't sold or
+		shared.
 	</p>
 
 	<h2>My Google sign-in tools</h2>
