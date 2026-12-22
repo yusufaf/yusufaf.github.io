@@ -11,8 +11,7 @@ concurrency:
 # TODO: drop `working-directory: new_sveltekit` and the `new_sveltekit/`
 # prefix on `git add` below once Phase 5 promotes new_sveltekit/ to the repo
 # root -- until then its package.json (and content/projects/) live one level
-# down, not at repo root (which still has the old CRA app's package.json and
-# no sync:projects script at all).
+# down, not at repo root.
 # The same promotion makes setup-bun's `bun-version-file` path just
 # `package.json`.
 jobs:

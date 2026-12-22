@@ -28,8 +28,7 @@ concurrency:
 
 # TODO: drop `working-directory: new_sveltekit` (and fix the artifact path
 # below) once Phase 5 promotes new_sveltekit/ to the repo root -- until then
-# the SvelteKit app's package.json lives one level down, not at repo root
-# (which still has the old CRA app's package.json).
+# the SvelteKit app's package.json lives one level down, not at repo root.
 # The same promotion makes setup-bun's `bun-version-file` path just
 # `package.json`.
 jobs:
